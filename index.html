@@ -150,16 +150,23 @@
       }
 
       /* ---------- Controls ----------
+         .tools  holds both rows, side by side when there is room
          .bar  a centred row that wraps on small screens
          .seg  a group of joined buttons where one is selected
          .read a counter panel (mines left, time) */
+      .tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 24px;
+        justify-content: center;
+        margin-bottom: 12px;
+      }
       .bar {
         display: flex;
         flex-wrap: wrap;
         gap: 10px;
         justify-content: center;
         align-items: center;
-        margin-bottom: 12px;
       }
       button,
       input {
@@ -295,7 +302,7 @@
         border: 0;
         border-radius: 4px;
         font:
-          800 calc(var(--s) * 0.62)/1 Saira,
+          800 calc(var(--s) * 0.5 + 4px)/1 Saira,
           sans-serif;
         display: grid;
         place-items: center;
@@ -404,6 +411,30 @@
         }
       }
 
+      /* ---------- Short windows, such as a laptop ----------
+         A lower scene and tighter spacing leave more height for the board. */
+      @media (max-height: 1000px) and (min-width: 601px) {
+        header {
+          height: 110px;
+        }
+        header > svg:first-of-type {
+          height: 60px;
+        }
+        h1 {
+          font-size: 34px;
+          padding-top: 8px;
+        }
+        #ship {
+          width: 90px;
+        }
+        main {
+          padding-top: 12px;
+        }
+        #msg {
+          margin-bottom: 6px;
+        }
+      }
+
       /* ---------- Reduced motion ----------
          The ship jumps to its place for people who ask for less animation. */
       @media (prefers-reduced-motion: reduce) {
@@ -473,8 +504,25 @@
       </svg>
     </header>
     <main>
-      <!-- Difficulty buttons. draw() fills this from the LV table in the script. -->
-      <div class="bar"><div class="seg levels" id="levels" role="group" aria-label="Difficulty"></div></div>
+      <div class="tools">
+        <!-- Difficulty buttons. draw() fills this from the LV table in the script. -->
+        <div class="bar"><div class="seg levels" id="levels" role="group" aria-label="Difficulty"></div></div>
+        <!-- Counters, new game, and what a click does. aria-live is off so that screen readers don't read every second aloud. -->
+        <div class="bar">
+          <div class="read">
+            <svg aria-hidden="true"><use href="#mine" /></svg
+            ><output id="left" aria-label="Mines left" aria-live="off">10</output>
+          </div>
+          <button id="new">New game</button>
+          <div class="read">
+            <output id="time" aria-label="Seconds" aria-live="off">0</output><span>sec</span>
+          </div>
+          <div class="seg" role="group" aria-label="What a click does">
+            <button id="dig" aria-pressed="true">Dig</button
+            ><button id="mark" aria-pressed="false">Flag</button>
+          </div>
+        </div>
+      </div>
       <!-- Custom board form, shown only when Custom is chosen. The script checks and corrects the values. -->
       <form id="custom" hidden>
         <label>Columns<input id="c-cols" type="number" min="5" max="30" value="20" /></label
@@ -482,21 +530,6 @@
         ><label>Mines<input id="c-mines" type="number" min="1" max="891" value="50" /></label
         ><button>Start</button>
       </form>
-      <!-- Counters, new game, and what a click does. aria-live is off so that screen readers don't read every second aloud. -->
-      <div class="bar">
-        <div class="read">
-          <svg aria-hidden="true"><use href="#mine" /></svg
-          ><output id="left" aria-label="Mines left" aria-live="off">10</output>
-        </div>
-        <button id="new">New game</button>
-        <div class="read">
-          <output id="time" aria-label="Seconds" aria-live="off">0</output><span>sec</span>
-        </div>
-        <div class="seg" role="group" aria-label="What a click does">
-          <button id="dig" aria-pressed="true">Dig</button
-          ><button id="mark" aria-pressed="false">Flag</button>
-        </div>
-      </div>
       <!-- Game messages. role="status" makes screen readers announce each change. -->
       <p id="msg" role="status"></p>
       <!-- The board. build() adds one <button> per square. -->
@@ -613,16 +646,22 @@
         const svg = (n) => `<svg aria-hidden="true"><use href="#${n}"/></svg>`;
 
         /**
-         * Choose the size of a square so the board fits the page.
-         * Never under 30px, so a finger can hit it; larger boards scroll instead.
-         * Never over 40px, or 50px on boards with fewer than 12 columns.
+         * Choose the size of a square so the whole board fits in the window, both ways.
+         * The largest size is 40px, or 50px on boards with fewer than 12 columns.
+         * The smallest is 18px with a mouse and 30px on touch screens, where a finger
+         * needs the room. A board that can't fit at that size scrolls inside its frame.
          */
         function size() {
-          // 52 = side padding of main (32) + padding of the frame (20). Then the 2px gaps.
-          const w = document.querySelector("main").clientWidth - 52 - 2 * (g.c - 1);
+          const touchScreen = matchMedia("(pointer: coarse)").matches,
+            // 52 = side padding of main (32) + padding of the frame (20). Then the 2px gaps.
+            w = document.querySelector("main").clientWidth - 52 - 2 * (g.c - 1),
+            // Space below the top of the frame. 40 = padding of the frame (20) + its shadow and a margin (20).
+            top = $("wrap").getBoundingClientRect().top + scrollY,
+            h = innerHeight - top - 40 - 2 * (g.r - 1),
+            fit = Math.floor(Math.min(w / g.c, h / g.r));
           $("board").style.setProperty(
             "--s",
-            Math.max(30, Math.min(g.c < 12 ? 50 : 40, Math.floor(w / g.c))) + "px",
+            Math.max(touchScreen ? 30 : 18, Math.min(g.c < 12 ? 50 : 40, fit)) + "px",
           );
         }
 
@@ -925,6 +964,8 @@
           if (!l) return;
           // Choosing Custom opens the form. That game starts when the form is submitted.
           $("custom").hidden = l !== "custom";
+          // The form changes how much height is left for the board.
+          size();
           if (l === "custom") $("c-cols").focus();
           else fresh(l);
         };
@@ -944,6 +985,8 @@
         };
         // The code above corrects bad values, so the browser's own error bubbles are turned off.
         $("custom").noValidate = true;
+        // Fit again when the window changes, and once the web fonts have settled the layout.
+        document.fonts?.ready.then(() => size());
         addEventListener("resize", () => {
           if (g) size();
         });
@@ -983,6 +1026,7 @@
             $("c-cols").value = g.c;
             $("c-rows").value = g.r;
             $("c-mines").value = g.m;
+            size();
           }
         }
         // Inside a Claude artifact, hand the running game over when the page is updated.

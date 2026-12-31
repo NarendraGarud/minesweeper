@@ -32,7 +32,7 @@ The night theme follows the device setting. Each number has its own colour in bo
 
 **Type.** Saira Stencil One, like the lettering on a ship's hull, for the title and counters. Saira for everything else. Both come from Google Fonts, with system fonts as a fallback.
 
-**Layout.** From top to bottom: scene, difficulty, counters and controls, message line, board, best times and help. Squares are 30 to 50 pixels wide, depending on the space available. When a board is wider than the screen, it scrolls inside its frame while the page stays still.
+**Layout.** From top to bottom: scene, difficulty, counters and controls, message line, board, best times and help. Squares shrink or grow so that the whole board fits in the window, in height as well as width. They are at most 50 pixels wide, and at least 18 with a mouse or 30 on a touch screen. If a board still can't fit, it scrolls inside its frame. On short windows, such as a laptop's, the scene is lower to leave more room for the board.
 
 ## 3. Structure
 
@@ -138,7 +138,7 @@ The only outside request is for the fonts, which come from Google.
 - Some boards can't be solved without a guess.
 - Best times belong to one browser on one device, and a player can edit them.
 - The colours use the CSS `light-dark()` function, which needs a browser version from about mid-2024 or later: Chrome or Edge 123, Firefox 120, Safari 17.5.
-- On a phone, Intermediate and Expert boards are wider than the screen and need sideways scrolling.
+- On a phone, Intermediate and Expert boards are wider than the screen and need sideways scrolling, because smaller squares would be hard to tap.
 
 ## 10. Checks
 
@@ -152,6 +152,7 @@ There is no automated test suite in the repository. After a change, check the fo
 6. Arrow keys, Enter, F and N work without a mouse.
 7. On a phone, a hold places one flag, a tap digs, and the page doesn't scroll sideways.
 8. Both the day and night themes are readable.
+9. On a laptop, the whole Expert board is visible without scrolling.
 
 ## 11. Possible next steps
 
