@@ -1,201 +1,995 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<title>Minesweeper</title>
-<meta name="description" content="Play Minesweeper at sea. Clear the water without hitting a mine.">
-<meta property="og:title" content="Minesweeper">
-<meta property="og:description" content="Clear the water without hitting a mine.">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Saira:wght@400;600;800&display=swap">
-<style>
-:root{color-scheme:light dark;
---sky:light-dark(#c9ecee,#0a262c);--sky2:light-dark(#fff1d6,#1d5258);--far:light-dark(#8ccbd0,#174a51);
---sea:light-dark(#0c6d78,#06323a);--sea2:light-dark(#2796a0,#0d4a53);--title:light-dark(#073d45,#e4f6f4);
---hull:light-dark(#063c44,#021c21);--lid:light-dark(#3fb4bb,#22808a);--lidhi:light-dark(#8adbdc,#4eb0b6);--lidlo:light-dark(#1d858e,#135a62);
---sand:light-dark(#f6ead0,#0c2a30);--line:light-dark(#dcc99f,#1c454c);--red:#f04e30;--mine:light-dark(#1c2b30,#c3d3d4);
---n1:light-dark(#0b5fc0,#7db8ff);--n2:light-dark(#1b7132,#79d98c);--n3:light-dark(#c42a12,#ff8f78);--n4:light-dark(#4a2596,#c3a5ff);--n5:light-dark(#86200f,#ffb469);--n6:light-dark(#006a70,#63dede);--n7:light-dark(#1d1d1d,#fff);--n8:light-dark(#5a5a5a,#bcc6c8)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--sea);color:#fff;font:16px/1.5 Saira,"Segoe UI",sans-serif;overflow-x:clip}
-h1,h2,output{font-family:"Saira Stencil One",Saira,Impact,sans-serif;font-weight:400;margin:0}
-header{position:relative;height:190px;background:linear-gradient(var(--sky),var(--sky2) 80%);overflow:hidden}
-h1{position:relative;color:var(--title);font-size:clamp(32px,6vw,48px);line-height:1.05;padding:20px 16px 0;text-align:center}
-header>svg{position:absolute;left:0;bottom:0;width:100%}
-#lane{position:absolute;left:4%;right:4%;bottom:14px;height:86px}
-#ship{position:absolute;bottom:0;left:0;width:150px;transition:left .6s,transform 1.4s ease-in}
-#ship.sunk{transform:translateY(52px) rotate(24deg)}
-main{padding:20px 16px 40px;max-width:1500px;margin:auto}
-.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-bottom:12px}
-button,input{font:600 16px Saira,sans-serif;color:inherit}
-.bar button,form button{min-height:44px;padding:0 16px;border:0;border-radius:8px;background:var(--hull);color:#fff;cursor:pointer}
-.bar button[aria-pressed=true]{background:#fff;color:#063c44}
-.bar #new{background:var(--red);color:#1b0700}
-.seg{display:flex;gap:3px;background:var(--hull);border-radius:10px;padding:3px}
-.seg button{min-height:42px;padding:0 13px}
-button:focus-visible,input:focus-visible,#wrap:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.read{display:flex;align-items:center;gap:8px;background:var(--hull);border-radius:8px;padding:0 14px;height:48px}
-.read output{font-size:28px;min-width:2.1em;text-align:right;font-variant-numeric:tabular-nums}
-.read svg{width:26px;height:26px;--mine:#c3d3d4}
-form{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:end;margin-bottom:12px}
-form[hidden]{display:none}
-label{display:grid;font-size:14px}
-input{width:92px;height:44px;border:0;border-radius:8px;padding:0 10px;background:var(--sand);color:light-dark(#073d45,#fff)}
-form button{background:#fff;color:#063c44}
-#msg{text-align:center;margin:0 0 12px;min-height:1.5em;font-weight:600}
-#wrap{overflow-x:auto;width:fit-content;max-width:100%;margin:auto;background:var(--hull);border-radius:14px;padding:10px;box-shadow:0 10px 0 #0003}
-#board{display:grid;gap:2px;width:max-content;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#board button{width:var(--s);height:var(--s);padding:0;border:0;border-radius:4px;font:800 calc(var(--s)*.62)/1 Saira,sans-serif;display:grid;place-items:center;cursor:pointer;touch-action:manipulation;
-background:var(--lid);box-shadow:inset 0 2px 0 var(--lidhi),inset 0 -3px 0 var(--lidlo)}
-@media(hover:hover){#board button:hover{background:var(--lidhi)}}
-#board button.o{background:var(--sand);box-shadow:inset 0 0 0 1px var(--line);cursor:default}
-#board button.hit{background:var(--red);--mine:#1c0a05}
-#board button.bad{background:linear-gradient(45deg,#0000 45%,#1c0a05 45% 55%,#0000 55%),#ff9d88}
-#board button:focus-visible{outline:3px solid #fff;outline-offset:-1px;box-shadow:0 0 0 5px #000;z-index:1}
-#board svg{width:78%;height:78%;pointer-events:none}
-footer{background:var(--hull);padding:32px 16px}
-footer>div{max-width:920px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:32px}
-h2{font-size:24px;margin-bottom:10px}
-dl{margin:0}dl div{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #ffffff30;padding:6px 0}
-dd{margin:0;font-size:22px;font-weight:800}
-footer p{margin:0 0 8px}
-@media(max-width:600px){header{height:158px}#ship{width:120px}#lane{bottom:10px}.seg button{padding:0 8px;font-size:15px}.levels button{flex:1 1 auto;font-size:14px;padding:0 5px}.levels{width:100%;justify-content:center}}
-@media(prefers-reduced-motion:reduce){#ship{transition:none}}
-</style></head><body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-<symbol id="mine" viewBox="0 0 40 40"><g stroke="var(--mine)" stroke-width="4" stroke-linecap="round"><path d="M20 3v34M3 20h34M8 8l24 24M32 8L8 32"/></g><circle cx="20" cy="20" r="12" fill="var(--mine)"/><path d="M12 19a8 8 0 0 1 7-7" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="3" stroke-linecap="round"/></symbol>
-<symbol id="flag" viewBox="0 0 40 40"><path d="M7 32q13-9 26 0l-3 5H10z" fill="#fff"/><path d="M16 4v27" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M18 4l17 8-17 9z" fill="#f04e30" stroke="#5c1002" stroke-width="1.5"/></symbol>
-</svg>
-<header>
-<svg viewBox="0 0 1200 120" preserveAspectRatio="none" height="90" aria-hidden="true"><path d="M0 70Q120 20 260 58T560 50T860 62T1200 30V120H0z" fill="var(--far)"/><path d="M0 84H1200V120H0z" fill="var(--sea2)"/></svg>
-<h1>Minesweeper</h1>
-<div id="lane"><svg id="ship" viewBox="0 0 150 86" aria-hidden="true"><path d="M74 6v30M66 16h16" stroke="#26444a" stroke-width="3"/><path d="M76 6l18 5-18 6z" fill="#f04e30"/><path d="M92 26h15v24H92z" fill="#f04e30"/><path d="M92 26h15v6H92z" fill="#26444a"/><path d="M48 34h40v18H48z" fill="#fff"/><path d="M76 34h12v18H76z" fill="#c4d8da"/><path d="M53 39h7v6h-7zM65 39h7v6h-7z" fill="#0c6d78"/><path d="M32 48h82v10H32z" fill="#e6f0ef"/><path d="M12 38v18M12 40L30 56" stroke="#26444a" stroke-width="3"/><path d="M4 56H146Q138 80 122 84H18Q8 78 4 56z" fill="#6f8b91"/><path d="M7 68H142Q134 81 122 84H18Q10 80 7 68z" fill="#b5341b"/><path d="M4 56H146l-1 4H5z" fill="#a9c0c4"/><circle cx="126" cy="64" r="3" fill="#26444a"/></svg></div>
-<svg viewBox="0 0 1200 30" preserveAspectRatio="none" height="26" aria-hidden="true"><path d="M0 12Q50 0 100 12T200 12T300 12T400 12T500 12T600 12T700 12T800 12T900 12T1000 12T1100 12T1200 12V31H0z" fill="var(--sea)"/></svg>
-</header>
-<main>
-<div class="bar"><div class="seg levels" id="levels" role="group" aria-label="Difficulty"></div></div>
-<form id="custom" hidden><label>Columns<input id="c-cols" type="number" min="5" max="30" value="20"></label><label>Rows<input id="c-rows" type="number" min="5" max="30" value="16"></label><label>Mines<input id="c-mines" type="number" min="1" max="891" value="50"></label><button>Start</button></form>
-<div class="bar"><div class="read"><svg aria-hidden="true"><use href="#mine"/></svg><output id="left" aria-label="Mines left" aria-live="off">10</output></div>
-<button id="new">New game</button>
-<div class="read"><output id="time" aria-label="Seconds" aria-live="off">0</output><span>sec</span></div>
-<div class="seg" role="group" aria-label="What a click does"><button id="dig" aria-pressed="true">Dig</button><button id="mark" aria-pressed="false">Flag</button></div></div>
-<p id="msg" role="status"></p>
-<div id="wrap"><div id="board" role="group" aria-label="Minefield"></div></div>
-</main>
-<footer><div><section><h2>Best times</h2><dl id="best"></dl></section>
-<section><h2>How to play</h2><p>A number says how many mines touch that square. Open every safe square to win. Your first square is always clear.</p><p>Mouse: click to dig, right-click to flag. Touch: tap to dig, hold to flag.</p><p>Click a number whose mines are all flagged to open the rest around it.</p><p>Keyboard: arrows move, Enter digs, F flags, N starts again.</p></section></div></footer>
-<script>
-{
-const $=i=>document.getElementById(i),hot=window.claude?.hot;
-const LV={beginner:['Beginner',9,9,10],intermediate:['Intermediate',16,16,40],expert:['Expert',30,16,99],custom:['Custom',20,16,50]};
-const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('mines-'+k))??d}catch{return d}};
-const put=(k,v)=>{try{localStorage.setItem('mines-'+k,JSON.stringify(v))}catch{}};
-let best=get('best',{}),g,cells=[],flagMode=false,t0=0,cur=0;
-// g: level, c(ols), r(ows), m(ines), mine/open/flag arrays, st: ready|play|won|lost, ms, hit
-const near=i=>{const x=i%g.c,y=i/g.c|0,a=[];for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++){const X=x+dx,Y=y+dy;if((dx||dy)&&X>=0&&Y>=0&&X<g.c&&Y<g.r)a.push(Y*g.c+X)}return a};
-const count=i=>near(i).filter(j=>g.mine[j]).length;
-const over=()=>g.st==='won'||g.st==='lost';
-const elapsed=()=>g.ms+(g.st==='play'?Date.now()-t0:0);
-const svg=n=>`<svg aria-hidden="true"><use href="#${n}"/></svg>`;
+<!doctype html>
+<!--
+  Minesweeper: a single-file browser game set at sea.
 
-function size(){
-  const w=document.querySelector('main').clientWidth-52-2*(g.c-1);
-  $('board').style.setProperty('--s',Math.max(30,Math.min(g.c<12?50:40,Math.floor(w/g.c)))+'px');
-}
-function build(){
-  $('board').style.gridTemplateColumns=`repeat(${g.c},var(--s))`;
-  $('board').innerHTML='<button></button>'.repeat(g.c*g.r);
-  cells=[...$('board').children];cells.forEach((b,i)=>{b.dataset.i=i;b.tabIndex=-1});
-  cur=0;cells[0].tabIndex=0;size();$('wrap').scrollLeft=0;draw();
-}
-function draw(){
-  let opened=0,flags=0;
-  cells.forEach((b,i)=>{
-    let k='',h='',l='covered';
-    if(g.open[i]){opened++;const n=count(i);k='o';h=n||'';l=n?n+' nearby':'clear';b.style.color=n?`var(--n${n})`:''}
-    else{b.style.color='';
-      if(g.flag[i]){flags++;h=svg('flag');l='flagged';if(g.st==='lost'&&!g.mine[i]){k='bad';l='wrong flag'}}
-      else if(g.st==='lost'&&g.mine[i]){k='o'+(i===g.hit?' hit':'');h=svg('mine');l='mine'}}
-    const sig=k+h;if(b._s!==sig){b._s=sig;b.className=k;b.innerHTML=h}
-    b.setAttribute('aria-label',`Row ${(i/g.c|0)+1}, column ${i%g.c+1}, ${l}`);
-  });
-  $('left').textContent=g.m-flags;tick();
-  const p=opened/(g.c*g.r-g.m);
-  $('ship').style.left=`calc(${p} * (100% - ${$('ship').clientWidth}px))`;
-  $('ship').classList.toggle('sunk',g.st==='lost');
-  $('levels').innerHTML=Object.entries(LV).map(([k,v])=>`<button data-l="${k}" aria-pressed="${k===g.level}">${v[0]}</button>`).join('');
-  $('best').innerHTML=['beginner','intermediate','expert'].map(k=>`<div><dt>${LV[k][0]}</dt><dd>${Number.isFinite(best[k])?best[k].toFixed(1)+' s':'Not set'}</dd></div>`).join('');
-}
-const tick=()=>{$('time').textContent=Math.floor(elapsed()/1000)};
-const say=s=>{$('msg').textContent=s};
-function fresh(level=g.level,dims){
-  const [,c,r,m]=dims?[0,...dims]:level===g?.level?[0,g.c,g.r,g.m]:LV[level],z=()=>Array(c*r).fill(0);
-  g={level,c,r,m,mine:z(),open:z(),flag:z(),st:'ready',ms:0,hit:-1};
-  put('last',{level,c,r,m});say('Pick any square to set sail.');build();
-}
-function lay(i){
-  const safe=new Set([i,...near(i)]),a=[...g.mine.keys()].filter(j=>!safe.has(j));
-  for(let k=0;k<g.m;k++){const j=k+Math.floor(Math.random()*(a.length-k));[a[k],a[j]]=[a[j],a[k]];g.mine[a[k]]=1}
-  g.st='play';t0=Date.now();say('');
-}
-function dig(i){
-  if(over()||g.flag[i])return;
-  if(g.st==='ready')lay(i);
-  let todo=[i];
-  if(g.open[i]){const n=near(i);if(!count(i)||n.filter(j=>g.flag[j]).length!==count(i))return;todo=n.filter(j=>!g.flag[j]&&!g.open[j])}
-  const boom=todo.find(j=>g.mine[j]);
-  if(boom!==undefined){g.ms=elapsed();g.st='lost';g.hit=boom;say('You hit a mine. The ship went down.');return draw()}
-  while(todo.length){const j=todo.pop();if(g.open[j]||g.flag[j])continue;g.open[j]=1;if(!count(j))todo.push(...near(j))}
-  if(g.open.filter(Boolean).length===g.c*g.r-g.m){
-    g.ms=elapsed();g.st='won';g.flag=[...g.mine];
-    const s=Math.round(g.ms/100)/10,rec=g.level!=='custom'&&!(best[g.level]<=s);
-    if(rec){best[g.level]=s;put('best',best)}
-    say(`Field cleared in ${s.toFixed(1)} seconds.${rec?' That is your best time.':''}`);
-  }
-  draw();
-}
-function flag(i){if(over()||g.open[i])return;g.flag[i]=g.flag[i]?0:1;draw()}
-function mode(f){flagMode=f;$('dig').setAttribute('aria-pressed',!f);$('mark').setAttribute('aria-pressed',f)}
-function focus(i){cells[cur].tabIndex=-1;cur=i;cells[i].tabIndex=0;cells[i].focus()}
+  The page has no build step and no server. Everything lives in this file:
+    1. Styles    colours, layout and the look of each kind of square
+    2. Markup    SVG artwork, header scene, controls, board container, help
+    3. Script    game state, rules, drawing and input
 
-const at=e=>{const b=e.target.closest('#board button');return b?+b.dataset.i:-1};
-let hold,skip=false,touch=false,px,py;
-const B=$('board');
-B.addEventListener('pointerdown',e=>{
-  const i=at(e);skip=false;touch=e.pointerType!=='mouse';clearTimeout(hold);if(i<0||!touch)return;
-  px=e.clientX;py=e.clientY;hold=setTimeout(()=>{skip=true;flag(i);navigator.vibrate?.(20)},380);
-});
-B.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-px,e.clientY-py)>10)clearTimeout(hold)});
-for(const n of['pointerup','pointercancel','pointerleave'])B.addEventListener(n,()=>clearTimeout(hold));
-B.addEventListener('contextmenu',e=>{e.preventDefault();const i=at(e);if(i>=0&&!touch)flag(i)});
-B.addEventListener('click',e=>{
-  const i=at(e);if(i<0)return;if(skip&&e.detail){skip=false;return}
-  cells[cur].tabIndex=-1;cur=i;cells[i].tabIndex=0;
-  flagMode&&e.detail&&!g.open[i]?flag(i):dig(i);
-});
-B.addEventListener('keydown',e=>{
-  const x=cur%g.c,y=cur/g.c|0,k=e.key;
-  if(e.ctrlKey||e.metaKey||e.altKey)return;
-  if(k==='ArrowLeft'&&x)focus(cur-1);else if(k==='ArrowRight'&&x<g.c-1)focus(cur+1);
-  else if(k==='ArrowUp'&&y)focus(cur-g.c);else if(k==='ArrowDown'&&y<g.r-1)focus(cur+g.c);
-  else if(k==='f'||k==='F')flag(cur);else if(!k.startsWith('Arrow'))return;
-  e.preventDefault();
-});
-document.addEventListener('keydown',e=>{if(/^n$/i.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.target.tagName!=='INPUT'){fresh();cells[0].focus()}});
-$('new').onclick=()=>fresh();$('dig').onclick=()=>mode(false);$('mark').onclick=()=>mode(true);
-$('levels').onclick=e=>{const l=e.target.dataset.l;if(!l)return;$('custom').hidden=l!=='custom';if(l==='custom')$('c-cols').focus();else fresh(l)};
-$('custom').onsubmit=e=>{
-  e.preventDefault();const n=(id,a,b)=>{const v=Math.max(a,Math.min(b,Math.round(+$(id).value)||a));$(id).value=v;return v};
-  const c=n('c-cols',5,30),r=n('c-rows',5,30);fresh('custom',[c,r,n('c-mines',1,c*r-9)]);
-};
-$('custom').noValidate=true;
-addEventListener('resize',()=>{if(g)size()});
-setInterval(()=>{if(g?.st==='play')tick()},250);
-function start(d){
-  if(d?.g){g=d.g;t0=Date.now();build();mode(!!d.flagMode);say(d.msg||'')}
-  else if(!g){const l=get('last',null);l&&LV[l.level]&&l.c>=5&&l.c<=30&&l.r>=5&&l.r<=30&&l.m>0&&l.m<=l.c*l.r-9?fresh(l.level,[l.c,l.r,l.m]):fresh('beginner',[9,9,10])}
-  if(g.level==='custom'){$('custom').hidden=false;$('c-cols').value=g.c;$('c-rows').value=g.r;$('c-mines').value=g.m}
-}
-hot?.snapshot?.(()=>({g:{...g,ms:elapsed()},flagMode,msg:$('msg').textContent}));
-hot?.ready?hot.ready(start):start(hot?.data);
-}
-</script></body></html>
+  The reasons behind the main choices are in docs/DESIGN.md.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Minesweeper</title>
+    <!-- Text shown by search engines and link previews. -->
+    <meta name="description" content="Play Minesweeper at sea. Clear the water without hitting a mine." />
+    <meta property="og:title" content="Minesweeper" />
+    <meta property="og:description" content="Clear the water without hitting a mine." />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <!-- The only outside request. If it fails, the fallback fonts in the CSS are used and the game still works. -->
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Saira:wght@400;600;800&display=swap"
+    />
+    <style>
+
+      /* ---------- Colours ----------
+         Every colour is a variable, written as light-dark(day value, night value).
+         The browser picks one from color-scheme, so there is a single set of rules
+         for both themes instead of a separate dark stylesheet.
+
+           --sky, --sky2     header sky, top and horizon
+           --far             distant hills
+           --sea, --sea2     page background and the strip of water behind the ship
+           --title           page title
+           --hull            dark panels: board frame, counters, footer
+           --lid*            a covered square: face, top highlight, bottom shadow
+           --sand, --line    an opened square and its border
+           --red             the accent: new game, the mine you hit
+           --mine            the mine drawing, overridden where the background changes
+           --n1 to --n8      one colour for each number */
+      :root {
+        color-scheme: light dark;
+        --sky: light-dark(#c9ecee, #0a262c);
+        --sky2: light-dark(#fff1d6, #1d5258);
+        --far: light-dark(#8ccbd0, #174a51);
+        --sea: light-dark(#0c6d78, #06323a);
+        --sea2: light-dark(#2796a0, #0d4a53);
+        --title: light-dark(#073d45, #e4f6f4);
+        --hull: light-dark(#063c44, #021c21);
+        --lid: light-dark(#3fb4bb, #22808a);
+        --lidhi: light-dark(#8adbdc, #4eb0b6);
+        --lidlo: light-dark(#1d858e, #135a62);
+        --sand: light-dark(#f6ead0, #0c2a30);
+        --line: light-dark(#dcc99f, #1c454c);
+        --red: #f04e30;
+        --mine: light-dark(#1c2b30, #c3d3d4);
+        --n1: light-dark(#0b5fc0, #7db8ff);
+        --n2: light-dark(#1b7132, #79d98c);
+        --n3: light-dark(#c42a12, #ff8f78);
+        --n4: light-dark(#4a2596, #c3a5ff);
+        --n5: light-dark(#86200f, #ffb469);
+        --n6: light-dark(#006a70, #63dede);
+        --n7: light-dark(#1d1d1d, #fff);
+        --n8: light-dark(#5a5a5a, #bcc6c8);
+      }
+      /* By default the theme follows the device. A host page can force one by setting data-theme on <html>. */
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      /* min-width: 0 lets flex and grid children shrink, which keeps narrow phones free of sideways scrolling. */
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--sea);
+        color: #fff;
+        font:
+          16px/1.5 Saira,
+          "Segoe UI",
+          sans-serif;
+        overflow-x: clip;
+      }
+
+      /* ---------- Type ----------
+         Stencil lettering, like the markings on a ship, for headings and counters. */
+      h1,
+      h2,
+      output {
+        font-family: "Saira Stencil One", Saira, Impact, sans-serif;
+        font-weight: 400;
+        margin: 0;
+      }
+
+      /* ---------- Header scene ----------
+         Layers from back to front: sky gradient, hills and water, ship, front waves. */
+      header {
+        position: relative;
+        height: 190px;
+        background: linear-gradient(var(--sky), var(--sky2) 80%);
+        overflow: hidden;
+      }
+      h1 {
+        position: relative;
+        color: var(--title);
+        font-size: clamp(32px, 6vw, 48px);
+        line-height: 1.05;
+        padding: 20px 16px 0;
+        text-align: center;
+      }
+      header > svg {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+      }
+      /* The stretch of water the ship sails along. The script moves #ship from 0% to 100% of it. */
+      #lane {
+        position: absolute;
+        left: 4%;
+        right: 4%;
+        bottom: 14px;
+        height: 86px;
+      }
+      #ship {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 150px;
+        /* left animates progress. transform animates the sinking. */
+        transition:
+          left 0.6s,
+          transform 1.4s ease-in;
+      }
+      /* Added when the game is lost. The front waves hide the lower part of the ship. */
+      #ship.sunk {
+        transform: translateY(52px) rotate(24deg);
+      }
+      main {
+        padding: 20px 16px 40px;
+        max-width: 1500px;
+        margin: auto;
+      }
+
+      /* ---------- Controls ----------
+         .bar  a centred row that wraps on small screens
+         .seg  a group of joined buttons where one is selected
+         .read a counter panel (mines left, time) */
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+      button,
+      input {
+        font:
+          600 16px Saira,
+          sans-serif;
+        color: inherit;
+      }
+      .bar button,
+      form button {
+        /* 44px is a comfortable minimum size for a finger. */
+        min-height: 44px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--hull);
+        color: #fff;
+        cursor: pointer;
+      }
+      /* The selected button in a group. The same attribute tells screen readers which one is on. */
+      .bar button[aria-pressed="true"] {
+        background: #fff;
+        color: #063c44;
+      }
+      .bar #new {
+        background: var(--red);
+        color: #1b0700;
+      }
+      .seg {
+        display: flex;
+        gap: 3px;
+        background: var(--hull);
+        border-radius: 10px;
+        padding: 3px;
+      }
+      .seg button {
+        min-height: 42px;
+        padding: 0 13px;
+      }
+      /* Shown for keyboard users only, not after a mouse click. */
+      button:focus-visible,
+      input:focus-visible,
+      #wrap:focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 2px;
+      }
+      .read {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--hull);
+        border-radius: 8px;
+        padding: 0 14px;
+        height: 48px;
+      }
+      .read output {
+        font-size: 28px;
+        min-width: 2.1em;
+        text-align: right;
+        /* Digits of equal width, so the timer doesn't jiggle. */
+        font-variant-numeric: tabular-nums;
+      }
+      .read svg {
+        width: 26px;
+        height: 26px;
+        /* This panel is dark in both themes, so the mine icon is always light here. */
+        --mine: #c3d3d4;
+      }
+      form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+        align-items: end;
+        margin-bottom: 12px;
+      }
+      /* Needed because display: flex above would otherwise override the hidden attribute. */
+      form[hidden] {
+        display: none;
+      }
+      label {
+        display: grid;
+        font-size: 14px;
+      }
+      input {
+        width: 92px;
+        height: 44px;
+        border: 0;
+        border-radius: 8px;
+        padding: 0 10px;
+        background: var(--sand);
+        color: light-dark(#073d45, #fff);
+      }
+      form button {
+        background: #fff;
+        color: #063c44;
+      }
+      #msg {
+        text-align: center;
+        margin: 0 0 12px;
+        /* Reserves one line, so the board doesn't jump when a message appears. */
+        min-height: 1.5em;
+        font-weight: 600;
+      }
+
+      /* ---------- Board ----------
+         The frame. When a board is wider than the screen, it scrolls inside this
+         box and the page itself stays still. */
+      #wrap {
+        overflow-x: auto;
+        width: fit-content;
+        max-width: 100%;
+        margin: auto;
+        background: var(--hull);
+        border-radius: 14px;
+        padding: 10px;
+        box-shadow: 0 10px 0 #0003;
+      }
+      #board {
+        display: grid;
+        gap: 2px;
+        width: max-content;
+        /* Stop long presses from selecting text or opening the iOS callout menu. */
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+      /* A covered square. --s is the side length in pixels, set by size() in the script. */
+      #board button {
+        width: var(--s);
+        height: var(--s);
+        padding: 0;
+        border: 0;
+        border-radius: 4px;
+        font:
+          800 calc(var(--s) * 0.62)/1 Saira,
+          sans-serif;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        /* Turns off double-tap zoom, so quick taps register at once. */
+        touch-action: manipulation;
+        background: var(--lid);
+        box-shadow:
+          inset 0 2px 0 var(--lidhi),
+          inset 0 -3px 0 var(--lidlo);
+      }
+      /* Only for devices with a real pointer. On touch screens the hover colour would stick after a tap. */
+      @media (hover: hover) {
+        #board button:hover {
+          background: var(--lidhi);
+        }
+      }
+      /* State classes set by draw():
+           .o    opened (also used under mines shown after a loss)
+           .hit  the mine that ended the game
+           .bad  a flag that was on a safe square, shown struck through */
+      #board button.o {
+        background: var(--sand);
+        box-shadow: inset 0 0 0 1px var(--line);
+        cursor: default;
+      }
+      #board button.hit {
+        background: var(--red);
+        --mine: #1c0a05;
+      }
+      #board button.bad {
+        background: linear-gradient(45deg, #0000 45%, #1c0a05 45% 55%, #0000 55%), #ff9d88;
+      }
+      /* A white ring with a black edge stays visible on every square colour. */
+      #board button:focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: -1px;
+        box-shadow: 0 0 0 5px #000;
+        z-index: 1;
+      }
+      #board svg {
+        width: 78%;
+        height: 78%;
+        /* Clicks go to the button, never to the drawing inside it. */
+        pointer-events: none;
+      }
+
+      /* ---------- Footer: best times and help ---------- */
+      footer {
+        background: var(--hull);
+        padding: 32px 16px;
+      }
+      footer > div {
+        max-width: 920px;
+        margin: auto;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 32px;
+      }
+      h2 {
+        font-size: 24px;
+        margin-bottom: 10px;
+      }
+      dl {
+        margin: 0;
+      }
+      dl div {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        border-bottom: 1px solid #ffffff30;
+        padding: 6px 0;
+      }
+      dd {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 800;
+      }
+      footer p {
+        margin: 0 0 8px;
+      }
+
+      /* ---------- Small screens ---------- */
+      @media (max-width: 600px) {
+        header {
+          height: 158px;
+        }
+        #ship {
+          width: 120px;
+        }
+        #lane {
+          bottom: 10px;
+        }
+        .seg button {
+          padding: 0 8px;
+          font-size: 15px;
+        }
+        .levels button {
+          flex: 1 1 auto;
+          font-size: 14px;
+          padding: 0 5px;
+        }
+        .levels {
+          width: 100%;
+          justify-content: center;
+        }
+      }
+
+      /* ---------- Reduced motion ----------
+         The ship jumps to its place for people who ask for less animation. */
+      @media (prefers-reduced-motion: reduce) {
+        #ship {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Shared drawings. Each one is defined once and reused with <use href="#mine"> or <use href="#flag">. -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <!-- Naval mine: horns, body, highlight. -->
+      <symbol id="mine" viewBox="0 0 40 40">
+        <g stroke="var(--mine)" stroke-width="4" stroke-linecap="round">
+          <path d="M20 3v34M3 20h34M8 8l24 24M32 8L8 32" />
+        </g>
+        <circle cx="20" cy="20" r="12" fill="var(--mine)" />
+        <path
+          d="M12 19a8 8 0 0 1 7-7"
+          fill="none"
+          stroke="#fff"
+          stroke-opacity=".75"
+          stroke-width="3"
+          stroke-linecap="round"
+        />
+      </symbol>
+      <!-- Flag on a float. -->
+      <symbol id="flag" viewBox="0 0 40 40">
+        <path d="M7 32q13-9 26 0l-3 5H10z" fill="#fff" />
+        <path d="M16 4v27" stroke="#fff" stroke-width="4" stroke-linecap="round" />
+        <path d="M18 4l17 8-17 9z" fill="#f04e30" stroke="#5c1002" stroke-width="1.5" />
+      </symbol>
+    </svg>
+    <!-- Header scene. It is decoration, so screen readers skip the drawings (aria-hidden). -->
+    <header>
+      <!-- Hills and water. preserveAspectRatio="none" stretches them to any screen width. -->
+      <svg viewBox="0 0 1200 120" preserveAspectRatio="none" height="90" aria-hidden="true">
+        <path d="M0 70Q120 20 260 58T560 50T860 62T1200 30V120H0z" fill="var(--far)" />
+        <path d="M0 84H1200V120H0z" fill="var(--sea2)" />
+      </svg>
+      <h1>Minesweeper</h1>
+      <div id="lane">
+        <!-- The minesweeper ship: mast and pennant, funnel, bridge with windows, deck, crane, hull. -->
+        <svg id="ship" viewBox="0 0 150 86" aria-hidden="true">
+          <path d="M74 6v30M66 16h16" stroke="#26444a" stroke-width="3" />
+          <path d="M76 6l18 5-18 6z" fill="#f04e30" />
+          <path d="M92 26h15v24H92z" fill="#f04e30" />
+          <path d="M92 26h15v6H92z" fill="#26444a" />
+          <path d="M48 34h40v18H48z" fill="#fff" />
+          <path d="M76 34h12v18H76z" fill="#c4d8da" />
+          <path d="M53 39h7v6h-7zM65 39h7v6h-7z" fill="#0c6d78" />
+          <path d="M32 48h82v10H32z" fill="#e6f0ef" />
+          <path d="M12 38v18M12 40L30 56" stroke="#26444a" stroke-width="3" />
+          <path d="M4 56H146Q138 80 122 84H18Q8 78 4 56z" fill="#6f8b91" />
+          <path d="M7 68H142Q134 81 122 84H18Q10 80 7 68z" fill="#b5341b" />
+          <path d="M4 56H146l-1 4H5z" fill="#a9c0c4" />
+          <circle cx="126" cy="64" r="3" fill="#26444a" />
+        </svg>
+      </div>
+      <!-- Front waves, drawn after the ship so they cover its waterline. -->
+      <svg viewBox="0 0 1200 30" preserveAspectRatio="none" height="26" aria-hidden="true">
+        <path
+          d="M0 12Q50 0 100 12T200 12T300 12T400 12T500 12T600 12T700 12T800 12T900 12T1000 12T1100 12T1200 12V31H0z"
+          fill="var(--sea)"
+        />
+      </svg>
+    </header>
+    <main>
+      <!-- Difficulty buttons. draw() fills this from the LV table in the script. -->
+      <div class="bar"><div class="seg levels" id="levels" role="group" aria-label="Difficulty"></div></div>
+      <!-- Custom board form, shown only when Custom is chosen. The script checks and corrects the values. -->
+      <form id="custom" hidden>
+        <label>Columns<input id="c-cols" type="number" min="5" max="30" value="20" /></label
+        ><label>Rows<input id="c-rows" type="number" min="5" max="30" value="16" /></label
+        ><label>Mines<input id="c-mines" type="number" min="1" max="891" value="50" /></label
+        ><button>Start</button>
+      </form>
+      <!-- Counters, new game, and what a click does. aria-live is off so that screen readers don't read every second aloud. -->
+      <div class="bar">
+        <div class="read">
+          <svg aria-hidden="true"><use href="#mine" /></svg
+          ><output id="left" aria-label="Mines left" aria-live="off">10</output>
+        </div>
+        <button id="new">New game</button>
+        <div class="read">
+          <output id="time" aria-label="Seconds" aria-live="off">0</output><span>sec</span>
+        </div>
+        <div class="seg" role="group" aria-label="What a click does">
+          <button id="dig" aria-pressed="true">Dig</button
+          ><button id="mark" aria-pressed="false">Flag</button>
+        </div>
+      </div>
+      <!-- Game messages. role="status" makes screen readers announce each change. -->
+      <p id="msg" role="status"></p>
+      <!-- The board. build() adds one <button> per square. -->
+      <div id="wrap"><div id="board" role="group" aria-label="Minefield"></div></div>
+    </main>
+    <footer>
+      <div>
+        <section>
+          <h2>Best times</h2>
+          <!-- draw() fills this with one row per preset. -->
+          <dl id="best"></dl>
+        </section>
+        <section>
+          <h2>How to play</h2>
+          <p>
+            A number says how many mines touch that square. Open every safe square to win. Your first square
+            is always clear.
+          </p>
+          <p>Mouse: click to dig, right-click to flag. Touch: tap to dig, hold to flag.</p>
+          <p>Click a number whose mines are all flagged to open the rest around it.</p>
+          <p>Keyboard: arrows move, Enter digs, F flags, N starts again.</p>
+        </section>
+      </div>
+    </footer>
+    <script>
+      // The braces keep every name below out of the global scope.
+      {
+        // ---------- Setup ----------
+        // $ is shorthand for finding an element by id.
+        // hot exists only when the page runs as a Claude artifact, where it carries a
+        // game across page updates. On any other host it is undefined and unused.
+        const $ = (i) => document.getElementById(i),
+          hot = window.claude?.hot;
+        // Difficulty table: key -> [label, columns, rows, mines].
+        const LV = {
+          beginner: ["Beginner", 9, 9, 10],
+          intermediate: ["Intermediate", 16, 16, 40],
+          expert: ["Expert", 30, 16, 99],
+          custom: ["Custom", 20, 16, 50],
+        };
+
+        /**
+         * Read a saved value from this browser, or return the default d.
+         * Storage can be blocked or hold bad data, so a failure never stops the game.
+         * Keys start with "mines-" because other pages on the same host share the storage.
+         */
+        const get = (k, d) => {
+          try {
+            return JSON.parse(localStorage.getItem("mines-" + k)) ?? d;
+          } catch {
+            return d;
+          }
+        };
+
+        /** Save a value in this browser. If storage is blocked or full, play goes on without saving. */
+        const put = (k, v) => {
+          try {
+            localStorage.setItem("mines-" + k, JSON.stringify(v));
+          } catch {}
+        };
+        // best      best time in seconds for each preset, such as { beginner: 42.3 }
+        // g         the current game, described below
+        // cells     the board's buttons, in the same order as the arrays in g
+        // flagMode  true while the Flag button is selected
+        // t0        clock time when the running timer started
+        // cur       index of the square that has keyboard focus
+        let best = get("best", {}),
+          g,
+          cells = [],
+          flagMode = false,
+          t0 = 0,
+          cur = 0;
+
+        // The game state g is plain data, so it can be saved as JSON:
+        //   level       key in LV
+        //   c, r, m     columns, rows, mines
+        //   mine[]      1 where there is a mine
+        //   open[]      1 where the square is opened
+        //   flag[]      1 where there is a flag
+        //   st          "ready" -> "play" -> "won" or "lost"
+        //   ms          time already counted, in milliseconds
+        //   hit         index of the mine that ended the game, or -1
+        //
+        // The board is stored as flat arrays, row by row:
+        //   index  = row * columns + column
+        //   column = index % columns
+        //   row    = floor(index / columns)
+
+        /** Indexes of the squares that touch i: 8 in the middle, 5 on an edge, 3 in a corner. */
+        const near = (i) => {
+          const x = i % g.c,
+            y = (i / g.c) | 0,
+            a = [];
+          for (let dy = -1; dy < 2; dy++)
+            for (let dx = -1; dx < 2; dx++) {
+              const X = x + dx,
+                Y = y + dy;
+              // Skip the square itself and anything outside the board.
+              if ((dx || dy) && X >= 0 && Y >= 0 && X < g.c && Y < g.r) a.push(Y * g.c + X);
+            }
+          return a;
+        };
+
+        /** The number shown on a square: how many of its neighbours are mines. */
+        const count = (i) => near(i).filter((j) => g.mine[j]).length;
+
+        /** True once the game has ended. Digging and flagging are ignored from then on. */
+        const over = () => g.st === "won" || g.st === "lost";
+
+        /** Milliseconds played: the time already counted, plus the current run if the timer is going. */
+        const elapsed = () => g.ms + (g.st === "play" ? Date.now() - t0 : 0);
+
+        /** HTML for one of the shared drawings, by symbol id. */
+        const svg = (n) => `<svg aria-hidden="true"><use href="#${n}"/></svg>`;
+
+        /**
+         * Choose the size of a square so the board fits the page.
+         * Never under 30px, so a finger can hit it; larger boards scroll instead.
+         * Never over 40px, or 50px on boards with fewer than 12 columns.
+         */
+        function size() {
+          // 52 = side padding of main (32) + padding of the frame (20). Then the 2px gaps.
+          const w = document.querySelector("main").clientWidth - 52 - 2 * (g.c - 1);
+          $("board").style.setProperty(
+            "--s",
+            Math.max(30, Math.min(g.c < 12 ? 50 : 40, Math.floor(w / g.c))) + "px",
+          );
+        }
+
+        /** Create the buttons for a new board. Runs once per game; after that, draw() only updates them. */
+        function build() {
+          $("board").style.gridTemplateColumns = `repeat(${g.c},var(--s))`;
+          $("board").innerHTML = "<button></button>".repeat(g.c * g.r);
+          cells = [...$("board").children];
+          // Only one square can be reached with Tab. Arrow keys move between squares,
+          // so keyboard users don't have to Tab through up to 900 buttons.
+          cells.forEach((b, i) => {
+            b.dataset.i = i;
+            b.tabIndex = -1;
+          });
+          cur = 0;
+          cells[0].tabIndex = 0;
+          size();
+          $("wrap").scrollLeft = 0;
+          draw();
+        }
+
+        /**
+         * Update everything on screen from the state.
+         * This is the only place that decides how a square looks. The rules below change
+         * g and then call draw(), so the screen can't drift away from the state.
+         */
+        function draw() {
+          let opened = 0,
+            flags = 0;
+          cells.forEach((b, i) => {
+            // k = CSS class, h = HTML inside the button, l = description for screen readers.
+            let k = "",
+              h = "",
+              l = "covered";
+            if (g.open[i]) {
+              opened++;
+              const n = count(i);
+              k = "o";
+              h = n || "";
+              l = n ? n + " nearby" : "clear";
+              b.style.color = n ? `var(--n${n})` : "";
+            } else {
+              b.style.color = "";
+              if (g.flag[i]) {
+                flags++;
+                h = svg("flag");
+                l = "flagged";
+                if (g.st === "lost" && !g.mine[i]) {
+                  k = "bad";
+                  l = "wrong flag";
+                }
+              } else if (g.st === "lost" && g.mine[i]) {
+                // After a loss, show the mines that were not flagged.
+                k = "o" + (i === g.hit ? " hit" : "");
+                h = svg("mine");
+                l = "mine";
+              }
+            }
+            // Replace a square's drawing only when it has changed. This keeps large boards quick.
+            const sig = k + h;
+            if (b._s !== sig) {
+              b._s = sig;
+              b.className = k;
+              b.innerHTML = h;
+            }
+            b.setAttribute("aria-label", `Row ${((i / g.c) | 0) + 1}, column ${(i % g.c) + 1}, ${l}`);
+          });
+          // This goes below zero when there are more flags than mines, as in the classic game.
+          $("left").textContent = g.m - flags;
+          tick();
+          // Share of safe squares opened, from 0 to 1. It sets how far the ship has sailed.
+          const p = opened / (g.c * g.r - g.m);
+          $("ship").style.left = `calc(${p} * (100% - ${$("ship").clientWidth}px))`;
+          $("ship").classList.toggle("sunk", g.st === "lost");
+          $("levels").innerHTML = Object.entries(LV)
+            .map(([k, v]) => `<button data-l="${k}" aria-pressed="${k === g.level}">${v[0]}</button>`)
+            .join("");
+          $("best").innerHTML = ["beginner", "intermediate", "expert"]
+            .map(
+              (k) =>
+                `<div><dt>${LV[k][0]}</dt><dd>${Number.isFinite(best[k]) ? best[k].toFixed(1) + " s" : "Not set"}</dd></div>`,
+            )
+            .join("");
+        }
+
+        /** Show the time in whole seconds. */
+        const tick = () => {
+          $("time").textContent = Math.floor(elapsed() / 1000);
+        };
+
+        /** Show a message under the controls. */
+        const say = (s) => {
+          $("msg").textContent = s;
+        };
+
+        /**
+         * Start a new game.
+         * @param {string} level  key in LV; left out, the current level is played again
+         * @param {number[]} dims [columns, rows, mines], for custom boards and for a restored size
+         */
+        function fresh(level = g.level, dims) {
+          // Size, in order of preference: dims, the current size if the level is the same, the table.
+          const [, c, r, m] = dims ? [0, ...dims] : level === g?.level ? [0, g.c, g.r, g.m] : LV[level],
+            z = () => Array(c * r).fill(0);
+          g = { level, c, r, m, mine: z(), open: z(), flag: z(), st: "ready", ms: 0, hit: -1 };
+          // Remembered so that the next visit opens on the same board size.
+          put("last", { level, c, r, m });
+          say("Pick any square to set sail.");
+          build();
+        }
+
+        /**
+         * Place the mines. Called on the first dig, not when the board is made, so that
+         * the first square and its neighbours can be kept free. The first dig therefore
+         * always opens an area.
+         * @param {number} i  the first square
+         */
+        function lay(i) {
+          // a = every square that may hold a mine.
+          const safe = new Set([i, ...near(i)]),
+            a = [...g.mine.keys()].filter((j) => !safe.has(j));
+          // Partial Fisher-Yates shuffle: draw m squares at random without repeats.
+          // Every layout is equally likely, and it stops as soon as all mines are placed.
+          for (let k = 0; k < g.m; k++) {
+            const j = k + Math.floor(Math.random() * (a.length - k));
+            [a[k], a[j]] = [a[j], a[k]];
+            g.mine[a[k]] = 1;
+          }
+          g.st = "play";
+          t0 = Date.now();
+          say("");
+        }
+
+        /**
+         * Dig a square. This holds the rules of the game:
+         *   covered square  open it
+         *   opened number   open the squares around it, if its mines are all flagged ("chording")
+         * @param {number} i  the square
+         */
+        function dig(i) {
+          // A flag protects its square from being dug by mistake.
+          if (over() || g.flag[i]) return;
+          if (g.st === "ready") lay(i);
+          let todo = [i];
+          // Chording. It trusts the player's flags, so a wrong flag can set off a mine.
+          if (g.open[i]) {
+            const n = near(i);
+            if (!count(i) || n.filter((j) => g.flag[j]).length !== count(i)) return;
+            todo = n.filter((j) => !g.flag[j] && !g.open[j]);
+          }
+          // Check for a mine before opening anything.
+          const boom = todo.find((j) => g.mine[j]);
+          if (boom !== undefined) {
+            g.ms = elapsed();
+            g.st = "lost";
+            g.hit = boom;
+            say("You hit a mine. The ship went down.");
+            return draw();
+          }
+          // Flood fill: a square with no mines around it opens its neighbours too, and so on.
+          // It uses a list, not recursion, so a large empty area can't overflow the call stack.
+          while (todo.length) {
+            const j = todo.pop();
+            if (g.open[j] || g.flag[j]) continue;
+            g.open[j] = 1;
+            if (!count(j)) todo.push(...near(j));
+          }
+          // Won: every safe square is open. Flags are not needed to win.
+          if (g.open.filter(Boolean).length === g.c * g.r - g.m) {
+            g.ms = elapsed();
+            g.st = "won";
+            // Flag the remaining mines, as in the classic game.
+            g.flag = [...g.mine];
+            // Rounded to a tenth of a second. !(old <= new) is also true when there is no old time.
+            const s = Math.round(g.ms / 100) / 10,
+              rec = g.level !== "custom" && !(best[g.level] <= s);
+            if (rec) {
+              best[g.level] = s;
+              put("best", best);
+            }
+            say(`Field cleared in ${s.toFixed(1)} seconds.${rec ? " That is your best time." : ""}`);
+          }
+          draw();
+        }
+
+        /** Add or remove a flag on a covered square. */
+        function flag(i) {
+          if (over() || g.open[i]) return;
+          g.flag[i] = g.flag[i] ? 0 : 1;
+          draw();
+        }
+
+        /** Choose what a plain click does: true to flag, false to dig. */
+        function mode(f) {
+          flagMode = f;
+          $("dig").setAttribute("aria-pressed", !f);
+          $("mark").setAttribute("aria-pressed", f);
+        }
+
+        /** Move keyboard focus to square i, and make it the one that Tab returns to. */
+        function focus(i) {
+          cells[cur].tabIndex = -1;
+          cur = i;
+          cells[i].tabIndex = 0;
+          cells[i].focus();
+        }
+
+        /** Index of the square an event happened on, or -1 if it was between squares. */
+        const at = (e) => {
+          const b = e.target.closest("#board button");
+          return b ? +b.dataset.i : -1;
+        };
+
+        // ---------- Mouse and touch ----------
+        // One set of listeners on the board serves every square.
+        //
+        // hold    timer for a long press
+        // skip    true right after a long press, to ignore the click that follows it
+        // touch   true if the last press was a finger or pen
+        // px, py  where that press began
+        let hold,
+          skip = false,
+          touch = false,
+          px,
+          py;
+        const B = $("board");
+        B.addEventListener("pointerdown", (e) => {
+          const i = at(e);
+          skip = false;
+          touch = e.pointerType !== "mouse";
+          clearTimeout(hold);
+          if (i < 0 || !touch) return;
+          px = e.clientX;
+          py = e.clientY;
+          // Held for 380ms: flag the square, with a short buzz where the device supports it.
+          hold = setTimeout(() => {
+            skip = true;
+            flag(i);
+            navigator.vibrate?.(20);
+          }, 380);
+        });
+        // A finger that moves more than 10px is scrolling, not holding.
+        B.addEventListener("pointermove", (e) => {
+          if (Math.hypot(e.clientX - px, e.clientY - py) > 10) clearTimeout(hold);
+        });
+        for (const n of ["pointerup", "pointercancel", "pointerleave"])
+          B.addEventListener(n, () => clearTimeout(hold));
+        // Right-click flags. Some phones also send contextmenu on a long press, and the timer
+        // has already dealt with that, so touch is left out here to avoid flagging twice.
+        B.addEventListener("contextmenu", (e) => {
+          e.preventDefault();
+          const i = at(e);
+          if (i >= 0 && !touch) flag(i);
+        });
+        B.addEventListener("click", (e) => {
+          const i = at(e);
+          if (i < 0) return;
+          // e.detail is 0 when the click came from Enter or Space, which must never be skipped.
+          if (skip && e.detail) {
+            skip = false;
+            return;
+          }
+          cells[cur].tabIndex = -1;
+          cur = i;
+          cells[i].tabIndex = 0;
+          // Flag mode applies to pointer clicks on covered squares. Clicking a number still chords.
+          flagMode && e.detail && !g.open[i] ? flag(i) : dig(i);
+        });
+
+        // ---------- Keyboard ----------
+        // Enter and Space need no code: the browser turns them into a click on the focused button.
+        B.addEventListener("keydown", (e) => {
+          const x = cur % g.c,
+            y = (cur / g.c) | 0,
+            k = e.key;
+          // Leave browser shortcuts such as Ctrl+F alone.
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+          if (k === "ArrowLeft" && x) focus(cur - 1);
+          else if (k === "ArrowRight" && x < g.c - 1) focus(cur + 1);
+          else if (k === "ArrowUp" && y) focus(cur - g.c);
+          else if (k === "ArrowDown" && y < g.r - 1) focus(cur + g.c);
+          else if (k === "f" || k === "F") flag(cur);
+          else if (!k.startsWith("Arrow")) return;
+          e.preventDefault();
+        });
+        // N starts again from anywhere except the custom board fields.
+        document.addEventListener("keydown", (e) => {
+          if (/^n$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && e.target.tagName !== "INPUT") {
+            fresh();
+            cells[0].focus();
+          }
+        });
+
+        // ---------- Buttons and form ----------
+        $("new").onclick = () => fresh();
+        $("dig").onclick = () => mode(false);
+        $("mark").onclick = () => mode(true);
+        $("levels").onclick = (e) => {
+          const l = e.target.dataset.l;
+          if (!l) return;
+          // Choosing Custom opens the form. That game starts when the form is submitted.
+          $("custom").hidden = l !== "custom";
+          if (l === "custom") $("c-cols").focus();
+          else fresh(l);
+        };
+        $("custom").onsubmit = (e) => {
+          e.preventDefault();
+
+          /** Read a field as a whole number between a and b, and write the corrected value back. */
+          const n = (id, a, b) => {
+            const v = Math.max(a, Math.min(b, Math.round(+$(id).value) || a));
+            $(id).value = v;
+            return v;
+          };
+          const c = n("c-cols", 5, 30),
+            r = n("c-rows", 5, 30);
+          // At least 9 squares stay free, enough for the first square and its 8 neighbours.
+          fresh("custom", [c, r, n("c-mines", 1, c * r - 9)]);
+        };
+        // The code above corrects bad values, so the browser's own error bubbles are turned off.
+        $("custom").noValidate = true;
+        addEventListener("resize", () => {
+          if (g) size();
+        });
+        // The timer works from clock times, so a late tick can't make it wrong. Four ticks a second keep it smooth.
+        setInterval(() => {
+          if (g?.st === "play") tick();
+        }, 250);
+
+        /**
+         * Open the page: carry on a game that was handed over, or start one.
+         * @param {object} d  state saved by hot.snapshot; undefined on an ordinary website
+         */
+        function start(d) {
+          if (d?.g) {
+            g = d.g;
+            t0 = Date.now();
+            build();
+            mode(!!d.flagMode);
+            say(d.msg || "");
+          } else if (!g) {
+            // Return to the last board size, but only if the saved values make a playable board.
+            const l = get("last", null);
+            l &&
+            LV[l.level] &&
+            l.c >= 5 &&
+            l.c <= 30 &&
+            l.r >= 5 &&
+            l.r <= 30 &&
+            l.m > 0 &&
+            l.m <= l.c * l.r - 9
+              ? fresh(l.level, [l.c, l.r, l.m])
+              : fresh("beginner", [9, 9, 10]);
+          }
+          // Show the form with the current values when a custom board is restored.
+          if (g.level === "custom") {
+            $("custom").hidden = false;
+            $("c-cols").value = g.c;
+            $("c-rows").value = g.r;
+            $("c-mines").value = g.m;
+          }
+        }
+        // Inside a Claude artifact, hand the running game over when the page is updated.
+        // Anywhere else, simply start.
+        hot?.snapshot?.(() => ({ g: { ...g, ms: elapsed() }, flagMode, msg: $("msg").textContent }));
+        hot?.ready ? hot.ready(start) : start(hot?.data);
+      }
+    </script>
+  </body>
+</html>
